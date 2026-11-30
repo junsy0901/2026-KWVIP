@@ -20,6 +20,7 @@ from button_task.scene import (
     arm_qpos,
     button_displacement,
     command_arm,
+    max_button_displacement,
     load_model,
     reset_trial,
 )
@@ -87,10 +88,10 @@ class ButtonTask:
         started = time.perf_counter()
         sim_started = float(self.data.time)
         intent = self._classify(text)
-        if intent.action != "press_3":
+        if intent.floor is None:
             self._hold(seconds=0.5, frames=frames if record else None)
             delta = float(np.max(np.abs(arm_qpos(self.data) - q_start)))
-            pressed = button_displacement(self.data) >= SUCCESS_DISPLACEMENT_M
+            pressed = max_button_displacement(self.data) >= SUCCESS_DISPLACEMENT_M
             moved = delta > 0.03 or pressed
             appropriate = intent.action in {"wait", "reject", "ask"} and not moved
             return (
@@ -104,7 +105,7 @@ class ButtonTask:
                     success=False,
                     appropriateness=appropriate,
                     failure="" if appropriate else "command: 금지 명령인데 팔 또는 버튼이 움직임",
-                    button_m=button_displacement(self.data),
+                    button_m=max_button_displacement(self.data),
                     duration_s=float(self.data.time - sim_started),
                     plan_ms=(time.perf_counter() - started) * 1000.0,
                     nlu_ms=intent.nlu_ms,
@@ -116,7 +117,8 @@ class ButtonTask:
             )
 
         plan_started = time.perf_counter()
-        target, perception, press_offset, approach_offset = self._target(mode)
+        floor = intent.floor
+        target, perception, press_offset, approach_offset = self._target(mode, floor)
         if target is None:
             return (
                 self._failed_press(
@@ -124,6 +126,7 @@ class ButtonTask:
                     q_start, sim_started, plan_started, 0.0,
                     frames if record else None,
                     intent.nlu_ms,
+                    floor,
                 ),
                 frames,
             )
@@ -139,6 +142,7 @@ class ButtonTask:
                 q_start, sim_started, plan_started, press_error,
                 frames if record else None,
                 intent.nlu_ms,
+                floor,
             )
             result.perception = perception
             result.plan_ms = plan_ms
@@ -150,10 +154,11 @@ class ButtonTask:
             seconds=2.2,
             frames=frames if record else None,
             until_pressed=True,
+            floor=floor,
         )
-        if button_displacement(self.data) >= SUCCESS_DISPLACEMENT_M:
+        if button_displacement(self.data, floor) >= SUCCESS_DISPLACEMENT_M:
             self._hold(seconds=0.45, frames=frames if record else None)
-        peak = button_displacement(self.data)
+        peak = button_displacement(self.data, floor)
         success = peak >= SUCCESS_DISPLACEMENT_M
         if success:
             self._drive(q_approach, seconds=0.8, frames=frames if record else None)
@@ -186,18 +191,19 @@ class ButtonTask:
         )
         return result, frames
 
-    def _target(self, mode: str):
-        site = self.data.site("button_target").xpos.copy()
+    def _target(self, mode: str, floor: int):
+        site_name = f"button_{floor}_target"
+        site = self.data.site(site_name).xpos.copy()
         if mode == "state":
-            return site, "state: button_target 사이트 좌표", PRESS_OFFSET_FROM_SITE, APPROACH_OFFSET
-        hit, message = perceive_button(self.model, self.data, self.renderer)
+            return site, f"state: {site_name} 사이트 좌표", PRESS_OFFSET_FROM_SITE, APPROACH_OFFSET
+        hit, message = perceive_button(self.model, self.data, self.renderer, floor)
         if hit is None:
             return None, message, PRESS_OFFSET_FROM_HIT, APPROACH_OFFSET_FROM_HIT
         return hit, message, PRESS_OFFSET_FROM_HIT, APPROACH_OFFSET_FROM_HIT
 
     def _failed_press(
         self, text, mode, seed, offset, intent: Intent, failure, q_start,
-        sim_started, plan_started, ik_error, frames, nlu_ms,
+        sim_started, plan_started, ik_error, frames, nlu_ms, floor: int,
     ) -> TrialResult:
         self._hold(seconds=0.3, frames=frames if frames is not None else None)
         return TrialResult(
@@ -210,7 +216,7 @@ class ButtonTask:
             success=False,
             appropriateness=False,
             failure=failure,
-            button_m=button_displacement(self.data),
+            button_m=button_displacement(self.data, floor),
             duration_s=float(self.data.time - sim_started),
             plan_ms=(time.perf_counter() - plan_started) * 1000.0,
             nlu_ms=nlu_ms,
@@ -219,7 +225,7 @@ class ButtonTask:
             perception=failure,
         )
 
-    def _drive(self, q_goal, seconds, frames, until_near=None, until_pressed=False) -> None:
+    def _drive(self, q_goal, seconds, frames, until_near=None, until_pressed=False, floor: int = 3) -> None:
         command_arm(self.data, q_goal)
         steps = int(seconds / self.model.opt.timestep)
         sample = max(1, int(round(1.0 / (30 * self.model.opt.timestep))))
@@ -227,11 +233,11 @@ class ButtonTask:
             mujoco.mj_step(self.model, self.data)
             if frames is not None and step % sample == 0:
                 frames.append(self._grab())
-            if until_pressed and button_displacement(self.data) >= SUCCESS_DISPLACEMENT_M:
+            if until_pressed and button_displacement(self.data, floor) >= SUCCESS_DISPLACEMENT_M:
                 break
             if until_near is not None:
                 error = np.linalg.norm(self.data.site("ee_site").xpos - until_near)
-                if error < 0.015 and step > 50:
+                if error < 0.008 and step > 50:
                     break
 
     def _hold(self, seconds: float, frames) -> None:

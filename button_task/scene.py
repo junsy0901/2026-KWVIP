@@ -30,7 +30,7 @@ MODEL_CHANGE_NOTE = (
     "wheelchair_piper_lite.xml의 팔 링크는 충돌이 꺼져 있어 끝점이 버튼 좌표에 "
     "도착해도 버튼이 눌리지 않는다. 불러올 때 ee_site와 같은 위치(link6, z=0.15 m)에 "
     "반지름 12 mm 충돌 구 ee_pusher를 추가했다. 시각 확인용 eval_cam도 추가했다. "
-    "버튼 성공은 이 구의 위치가 아니라 button_3_slide 변위로만 판정한다."
+    "버튼 성공은 이 구의 위치가 아니라, 명령된 층의 button_N_slide 변위로만 판정한다."
 )
 
 
@@ -62,13 +62,17 @@ def arm_qpos(data: mujoco.MjData) -> np.ndarray:
     return np.array([data.joint(name).qpos[0] for name in ARM_JOINTS], dtype=float)
 
 
-def button_displacement(data: mujoco.MjData) -> float:
-    return float(data.joint("button_3_slide").qpos[0])
+def button_displacement(data: mujoco.MjData, floor: int) -> float:
+    return float(data.joint(f"button_{floor}_slide").qpos[0])
+
+
+def max_button_displacement(data: mujoco.MjData) -> float:
+    return max(button_displacement(data, floor) for floor in range(1, 6))
 
 
 def set_panel_offset(model: mujoco.MjModel, offset: np.ndarray) -> None:
     body_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, "elevator_panel")
-    base = np.array([0.43, -0.87, 0.99], dtype=float)
+    base = np.array([0.43, -0.849, 1.12], dtype=float)
     model.body_pos[body_id] = base + np.asarray(offset, dtype=float)
 
 

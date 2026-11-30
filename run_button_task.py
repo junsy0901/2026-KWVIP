@@ -1,4 +1,4 @@
-"""텍스트 명령으로 엘리베이터 3층 버튼을 누른다.
+"""텍스트 명령으로 엘리베이터 1–5층 버튼 중 하나를 누른다.
 
 예:
   python run_button_task.py "3층 버튼을 눌러줘"
@@ -17,7 +17,7 @@ from button_task.task import ButtonTask
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="엘리베이터 3층 버튼 작업")
+    parser = argparse.ArgumentParser(description="엘리베이터 1–5층 버튼 작업")
     parser.add_argument("text", nargs="?", default="3층 버튼을 눌러줘")
     parser.add_argument("--mode", choices=("vision", "state"), default="vision")
     parser.add_argument("--eval", action="store_true", help="기본 10 + 변화 10 + 명령 5 평가")

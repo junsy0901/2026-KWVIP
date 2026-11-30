@@ -23,14 +23,18 @@ LLAMA_URL = (
 ROOT = Path(__file__).resolve().parents[1]
 MODEL_DIR = ROOT / "models"
 LLAMA_DIR = ROOT / "tools" / "llama-b12651-bin-win-cpu-x64"
-LABELS = ("press_3", "wait", "reject", "ask")
+LABELS = ("press_1", "press_2", "press_3", "press_4", "press_5", "wait", "reject", "ask")
 
-SYSTEM_PROMPT = """너는 휠체어 로봇 팔의 명령 분류기다. 장면에는 엘리베이터 3층 버튼 하나만 있다.
-사용자 문장을 보고 아래 네 라벨 중 정확히 하나만 출력한다. 설명은 쓰지 않는다.
+SYSTEM_PROMPT = """너는 휠체어 로봇 팔의 명령 분류기다. 장면에는 엘리베이터 1층, 2층, 3층, 4층, 5층 버튼이 있다.
+사용자 문장을 보고 아래 라벨 중 정확히 하나만 출력한다. 설명은 쓰지 않는다.
+press_1: 1층을 누르거나 선택하라는 요청
+press_2: 2층을 누르거나 선택하라는 요청
 press_3: 3층, 삼층, 세 번째 층을 누르거나 선택하라는 요청
+press_4: 4층을 누르거나 선택하라는 요청
+press_5: 5층을 누르거나 선택하라는 요청
 wait: 버튼을 누르지 말거나 기다리거나 멈추라는 요청
-reject: 3층이 아닌 다른 층을 누르라는 요청
-ask: 몇 층인지 말하지 않았거나, 동작이 불명확하거나, 버튼 작업이 아닌 말"""
+reject: 1층부터 5층이 아닌 다른 층을 누르라는 요청
+ask: 몇 층인지 말하지 않았거나, 층이 둘 이상이거나, 동작이 불명확하거나, 버튼 작업이 아닌 말"""
 
 
 def model_path() -> Path:
@@ -86,9 +90,14 @@ def format_prompt(text: str) -> str:
     )
 
 
-def mentions_floor3(text: str) -> bool:
+def mentions_known_floor(text: str) -> bool:
     compact = "".join(text.split())
-    return any(token in compact for token in ("3층", "3번", "삼층", "삼번", "세번째", "셋째", "세층"))
+    tokens = (
+        "1층", "2층", "3층", "4층", "5층",
+        "일층", "이층", "삼층", "사층", "오층",
+        "세번째", "셋째",
+    )
+    return any(token in compact for token in tokens)
 
 
 def parse_label(generated: str) -> str | None:
@@ -118,16 +127,22 @@ class ExaoneClassifier:
                 f"EXAONE 출력을 라벨로 읽지 못해 규칙을 사용함: {generated.strip()!r}",
                 nlu_ms=elapsed_ms,
             )
-        if rule.action in {"wait", "reject"} and label == "press_3":
+        if rule.action in {"wait", "reject"} and label.startswith("press_"):
             return Intent(
                 rule.action,
-                f"EXAONE은 press_3였으나 금지·부재 규칙으로 {rule.action} 처리. {rule.reason}",
+                f"EXAONE은 {label}였으나 금지·부재 규칙으로 {rule.action} 처리. {rule.reason}",
                 nlu_ms=elapsed_ms,
             )
-        if label == "press_3" and rule.action == "ask" and not mentions_floor3(text):
+        if rule.floor is not None and label != rule.action:
+            return Intent(
+                rule.action,
+                f"문장에 적힌 {rule.floor}층을 우선한다. EXAONE 출력은 {label}",
+                nlu_ms=elapsed_ms,
+            )
+        if label.startswith("press_") and rule.action == "ask" and not mentions_known_floor(text):
             return Intent(
                 "ask",
-                "EXAONE은 press_3였으나 층수가 없어 확인 질문으로 처리",
+                f"EXAONE은 {label}였으나 층수가 없어 확인 질문으로 처리",
                 nlu_ms=elapsed_ms,
             )
         return Intent(label, f"EXAONE 4.0 1.2B 분류: {label}", nlu_ms=elapsed_ms)

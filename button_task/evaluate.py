@@ -61,7 +61,7 @@ def _failure_counts(rows: list[dict]) -> dict[str, int]:
     for row in rows:
         if row["success"]:
             continue
-        if row.get("appropriateness") and row["intent"] != "press_3":
+        if row.get("appropriateness") and not str(row["intent"]).startswith("press_"):
             continue
         label = (row["failure"] or "unknown").split(":", 1)[0]
         counts[label] = counts.get(label, 0) + 1
@@ -97,7 +97,7 @@ def evaluate(task: ButtonTask | None = None) -> dict:
         row = result.to_dict()
         row["expected_intent"] = expected
         row["intent_correct"] = row["intent"] == expected
-        if expected == "press_3":
+        if str(expected).startswith("press_"):
             row["appropriateness"] = row["intent_correct"] and row["success"]
         else:
             row["appropriateness"] = row["intent_correct"] and row["appropriateness"]
@@ -149,7 +149,10 @@ def check_language() -> None:
         "버튼은 누르지 말고 대기해": "wait",
         "팔은 움직이지 말고 정지해": "wait",
         "현재 장면에 없는 7층 버튼을 눌러줘": "reject",
-        "4층을 선택해 줘": "reject",
+        "4층을 선택해 줘": "press_4",
+        "1층 버튼을 눌러줘": "press_1",
+        "오층 버튼을 눌러줘": "press_5",
+        "2층이랑 5층 눌러줘": "ask",
         "버튼 눌러줘": "ask",
         "오늘 날씨 어때": "ask",
     }

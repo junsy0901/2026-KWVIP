@@ -9,6 +9,9 @@
 <mujoco model="wheelchair_piper_lite">
   <compiler angle="radian" autolimits="true"/>
   <option timestep="0.002" integrator="implicitfast" cone="elliptic" impratio="10"/>
+  <visual>
+    <global offwidth="1280" offheight="960"/>
+  </visual>
   <default>
     <geom friction="0.8 0.005 0.0001" condim="3"/>
     <default class="piper">
@@ -29,6 +32,8 @@
     <material name="tyre" rgba="0.09 0.105 0.12 1"/>
     <material name="piper_red" rgba="0.86 0.18 0.17 1"/>
     <material name="piper_gray" rgba="0.70 0.74 0.77 1"/>
+    <material name="button_face" rgba="0.90 0.92 0.94 1"/>
+    <material name="button_ink" rgba="0.05 0.06 0.07 1"/>
   </asset>
   <worldbody>
     <light name="keylight" pos="0 -2 3.5" dir="0 .3 -1" diffuse=".88 .88 .88"/>
@@ -103,12 +108,54 @@
         </body>
       </body>
     </body>
-    <body name="elevator_panel" pos=".43 -.87 .99">
-      <geom type="box" name="panel" size=".145 .035 .20" rgba=".38 .42 .46 1"/>
-      <body name="elevator_button_3" pos="0 .065 0">
+    <!-- Face is +Y. Digits are 7-segment boxes on that face so a camera can read the floor. -->
+    <body name="elevator_panel" pos=".43 -.849 1.12">
+      <geom type="box" name="panel" size=".11 .035 .155" rgba=".22 .25 .29 1"/>
+      <body name="elevator_button_1" pos="-.046 .062 -.092">
+        <joint name="button_1_slide" type="slide" axis="0 -1 0" range="0 .015" limited="true" stiffness="220" damping="3"/>
+        <geom name="button_1_geom" type="cylinder" size=".034 .012" quat=".7071068 .7071068 0 0" material="button_face" mass=".025"/>
+        <site name="button_1_target" pos="0 .037 0" size=".001" rgba="0 0 0 0"/>
+        <geom name="button_1_seg_b" type="box" pos=".0105 .0138 .010" size=".0026 .0011 .009" material="button_ink" contype="0" conaffinity="0" density="0"/>
+        <geom name="button_1_seg_c" type="box" pos=".0105 .0138 -.010" size=".0026 .0011 .009" material="button_ink" contype="0" conaffinity="0" density="0"/>
+      </body>
+      <body name="elevator_button_2" pos=".046 .062 -.092">
+        <joint name="button_2_slide" type="slide" axis="0 -1 0" range="0 .015" limited="true" stiffness="220" damping="3"/>
+        <geom name="button_2_geom" type="cylinder" size=".034 .012" quat=".7071068 .7071068 0 0" material="button_face" mass=".025"/>
+        <site name="button_2_target" pos="0 .037 0" size=".001" rgba="0 0 0 0"/>
+        <geom name="button_2_seg_a" type="box" pos="0 .0138 .020" size=".010 .0011 .0026" material="button_ink" contype="0" conaffinity="0" density="0"/>
+        <geom name="button_2_seg_b" type="box" pos=".0105 .0138 .010" size=".0026 .0011 .009" material="button_ink" contype="0" conaffinity="0" density="0"/>
+        <geom name="button_2_seg_g" type="box" pos="0 .0138 0" size=".010 .0011 .0026" material="button_ink" contype="0" conaffinity="0" density="0"/>
+        <geom name="button_2_seg_e" type="box" pos="-.0105 .0138 -.010" size=".0026 .0011 .009" material="button_ink" contype="0" conaffinity="0" density="0"/>
+        <geom name="button_2_seg_d" type="box" pos="0 .0138 -.020" size=".010 .0011 .0026" material="button_ink" contype="0" conaffinity="0" density="0"/>
+      </body>
+      <body name="elevator_button_3" pos="-.046 .062 0">
         <joint name="button_3_slide" type="slide" axis="0 -1 0" range="0 .015" limited="true" stiffness="220" damping="3"/>
-        <geom name="button_3_geom" type="cylinder" size=".045 .015" quat=".7071068 .7071068 0 0" rgba=".29 .67 .98 1" mass=".025"/>
-        <site name="button_target" pos="0 .04 0" size=".018" rgba="1 .85 .1 .8"/>
+        <geom name="button_3_geom" type="cylinder" size=".034 .012" quat=".7071068 .7071068 0 0" material="button_face" mass=".025"/>
+        <site name="button_3_target" pos="0 .037 0" size=".001" rgba="0 0 0 0"/>
+        <geom name="button_3_seg_a" type="box" pos="0 .0138 .020" size=".010 .0011 .0026" material="button_ink" contype="0" conaffinity="0" density="0"/>
+        <geom name="button_3_seg_b" type="box" pos=".0105 .0138 .010" size=".0026 .0011 .009" material="button_ink" contype="0" conaffinity="0" density="0"/>
+        <geom name="button_3_seg_g" type="box" pos="0 .0138 0" size=".010 .0011 .0026" material="button_ink" contype="0" conaffinity="0" density="0"/>
+        <geom name="button_3_seg_c" type="box" pos=".0105 .0138 -.010" size=".0026 .0011 .009" material="button_ink" contype="0" conaffinity="0" density="0"/>
+        <geom name="button_3_seg_d" type="box" pos="0 .0138 -.020" size=".010 .0011 .0026" material="button_ink" contype="0" conaffinity="0" density="0"/>
+      </body>
+      <body name="elevator_button_4" pos=".046 .062 0">
+        <joint name="button_4_slide" type="slide" axis="0 -1 0" range="0 .015" limited="true" stiffness="220" damping="3"/>
+        <geom name="button_4_geom" type="cylinder" size=".034 .012" quat=".7071068 .7071068 0 0" material="button_face" mass=".025"/>
+        <site name="button_4_target" pos="0 .037 0" size=".001" rgba="0 0 0 0"/>
+        <geom name="button_4_seg_f" type="box" pos="-.0105 .0138 .010" size=".0026 .0011 .009" material="button_ink" contype="0" conaffinity="0" density="0"/>
+        <geom name="button_4_seg_b" type="box" pos=".0105 .0138 .010" size=".0026 .0011 .009" material="button_ink" contype="0" conaffinity="0" density="0"/>
+        <geom name="button_4_seg_g" type="box" pos="0 .0138 0" size=".010 .0011 .0026" material="button_ink" contype="0" conaffinity="0" density="0"/>
+        <geom name="button_4_seg_c" type="box" pos=".0105 .0138 -.010" size=".0026 .0011 .009" material="button_ink" contype="0" conaffinity="0" density="0"/>
+      </body>
+      <body name="elevator_button_5" pos="0 .062 .092">
+        <joint name="button_5_slide" type="slide" axis="0 -1 0" range="0 .015" limited="true" stiffness="220" damping="3"/>
+        <geom name="button_5_geom" type="cylinder" size=".034 .012" quat=".7071068 .7071068 0 0" material="button_face" mass=".025"/>
+        <site name="button_5_target" pos="0 .037 0" size=".001" rgba="0 0 0 0"/>
+        <geom name="button_5_seg_a" type="box" pos="0 .0138 .020" size=".010 .0011 .0026" material="button_ink" contype="0" conaffinity="0" density="0"/>
+        <geom name="button_5_seg_f" type="box" pos="-.0105 .0138 .010" size=".0026 .0011 .009" material="button_ink" contype="0" conaffinity="0" density="0"/>
+        <geom name="button_5_seg_g" type="box" pos="0 .0138 0" size=".010 .0011 .0026" material="button_ink" contype="0" conaffinity="0" density="0"/>
+        <geom name="button_5_seg_c" type="box" pos=".0105 .0138 -.010" size=".0026 .0011 .009" material="button_ink" contype="0" conaffinity="0" density="0"/>
+        <geom name="button_5_seg_d" type="box" pos="0 .0138 -.020" size=".010 .0011 .0026" material="button_ink" contype="0" conaffinity="0" density="0"/>
       </body>
     </body>
     <body name="side_table" pos=".65 .05 .65">
@@ -128,8 +175,8 @@
     <position name="joint2" joint="joint2" class="piper" kp="80" kv="5"/>
     <position name="joint3" joint="joint3" class="piper" kp="80" kv="5"/>
     <position name="joint4" joint="joint4" class="piper" kp="40" kv="5"/>
-    <position name="joint5" joint="joint5" class="piper" kp="10" kv="1.5"/>
-    <position name="joint6" joint="joint6" class="piper" kp="10" kv="1.5"/>
+    <position name="joint5" joint="joint5" class="piper" kp="40" kv="4"/>
+    <position name="joint6" joint="joint6" class="piper" kp="30" kv="3"/>
     <position name="gripper" joint="joint7" class="finger" kp="40" kv="5"/>
   </actuator>
 </mujoco>
